@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v4
+
+      - name: Pasang PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo_sqlite, sqlite3, bcmath, intl, fileinfo
+          coverage: none
+
+      - name: Pasang dependensi
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Siapkan lingkungan
+        run: |
+          cp .env.example .env
+          php artisan key:generate --no-interaction
+          cat > .env.testing <<'ENVEOF'
+          APP_NAME=KayaknyaBengkel
+          APP_ENV=testing
+          APP_KEY=
+          APP_DEBUG=true
+          APP_LOCALE=id
+          APP_FALLBACK_LOCALE=en
+          BCRYPT_ROUNDS=4
+          CACHE_STORE=array
+          QUEUE_CONNECTION=sync
+          SESSION_DRIVER=array
+          MAIL_MAILER=array
+          DB_CONNECTION=sqlite
+          DB_DATABASE=:memory:
+          TOKEN_TTL_DAYS=7
+          ENVEOF
+          php artisan key:generate --env=testing --no-interaction
+
+      - name: Jalankan uji otomatis
+        run: php artisan test
