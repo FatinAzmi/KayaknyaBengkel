@@ -1,6 +1,6 @@
 # KayaknyaBengkel Backend
 
-REST API untuk aplikasi booking servis bengkel KayaknyaBengkel (Kelompok 7). Klien: aplikasi Flutter. Server: Laravel 13, PHP 8.3, Sanctum, MySQL/MariaDB.
+REST API untuk aplikasi booking servis bengkel KayaknyaBengkel (Kelompok 7). Klien: aplikasi Flutter. Server: Laravel 13, PHP 8.4, Sanctum, MySQL/MariaDB.
 
 ## Fitur
 
