@@ -50,7 +50,7 @@ class BookingStatusService
 
             $this->assertAllowed($locked, $target, $actor);
 
-            if ($from === BookingStatus::Dibooking && $target === BookingStatus::Diterima) {
+            if (config('kayaknya.accept_only_on_slot_date') && $from === BookingStatus::Dibooking && $target === BookingStatus::Diterima) {
                 $locked->loadMissing('slot');
                 if ($locked->slot->slot_date !== today()->toDateString()) {
                     throw ApiException::conflict(

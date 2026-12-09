@@ -64,20 +64,20 @@ class BookingPolicyTest extends TestCase
         $this->assertTrue($this->policy->create(User::factory()->make(['id' => 1])));
     }
 
-    public function test_mekanik_hanya_melihat_dan_mengubah_booking_yang_sedang_ditangani(): void
+    public function test_mekanik_melihat_semua_booking_tetapi_hanya_mengubah_yang_sedang_ditangani(): void
     {
         $mekanik = User::factory()->mekanik()->make(['id' => 5]);
 
+        foreach (BookingStatus::cases() as $status) {
+            $this->assertTrue($this->policy->view($mekanik, $this->booking(1, $status)), "view {$status->value}");
+        }
+
         foreach (BookingStatus::working() as $status) {
-            $booking = $this->booking(1, $status);
-            $this->assertTrue($this->policy->view($mekanik, $booking), "view {$status->value}");
-            $this->assertTrue($this->policy->updateStatus($mekanik, $booking), "updateStatus {$status->value}");
+            $this->assertTrue($this->policy->updateStatus($mekanik, $this->booking(1, $status)), "updateStatus {$status->value}");
         }
 
         foreach ([BookingStatus::Dibooking, BookingStatus::Selesai, BookingStatus::Diambil, BookingStatus::Dibatalkan] as $status) {
-            $booking = $this->booking(1, $status);
-            $this->assertFalse($this->policy->view($mekanik, $booking), "view {$status->value}");
-            $this->assertFalse($this->policy->updateStatus($mekanik, $booking), "updateStatus {$status->value}");
+            $this->assertFalse($this->policy->updateStatus($mekanik, $this->booking(1, $status)), "updateStatus {$status->value}");
         }
     }
 

@@ -52,6 +52,8 @@ class BookingController extends ApiController
                 $this->perPage($request),
             ),
             BookingResource::class,
+            'Berhasil',
+            ['date' => $request->validated('date'), 'status_counts' => $this->bookings->statusCountsForDate($request->validated('date'))],
         );
     }
 

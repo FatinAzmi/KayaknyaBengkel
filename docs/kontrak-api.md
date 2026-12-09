@@ -92,7 +92,7 @@ Galat non-validasi tidak punya `errors`:
 | E11 | POST | `/bookings` | pelanggan |
 | E12 | GET | `/bookings/me` | pelanggan |
 | E13 | GET | `/bookings?date=` | admin, mekanik |
-| baru | GET | `/bookings/{id}` | pelanggan (milik sendiri), admin, mekanik (yang sedang ditangani) |
+| baru | GET | `/bookings/{id}` | pelanggan (milik sendiri), admin, mekanik |
 | E14 | PATCH | `/bookings/{id}/cancel` | pelanggan (milik sendiri), admin |
 | E15 | PATCH | `/bookings/{id}/status` | admin, mekanik |
 | E17 | GET | `/reports/daily?date=` | admin |
@@ -300,7 +300,18 @@ Opsional `?status=dibooking`. Terbaru lebih dulu. Daftar objek booking dengan `m
 
 ### E13 GET /bookings?date=YYYY-MM-DD (admin, mekanik)
 
-`date` wajib; `status` opsional. Terurut jam slot. Mekanik hanya melihat booking berstatus `diterima`, `diperiksa`, `menunggu_persetujuan`, `dikerjakan`.
+Untuk menu **Booking** staf (pengganti "Hari Ini"). `date` wajib dan menentukan satu tanggal slot; **hanya booking pada tanggal itu** yang dikembalikan, tanggal lain tidak pernah ikut. Tanggal boleh hari ini, masa lalu, atau masa depan, sehingga admin dapat berpindah tanggal seperti di Kelola Slot. `status` opsional (menyaring daftar). Terurut jam slot. Admin dan mekanik sama-sama melihat **semua status** pada tanggal itu; nomor HP pelanggan hanya dikirim ke admin. `per_page` bawaan 20, maksimum 100.
+
+`meta` memuat dua tambahan:
+
+```json
+{ "success": true, "message": "Berhasil", "data": [ ],
+  "meta": { "current_page": 1, "per_page": 20, "total": 3, "last_page": 1,
+    "date": "2026-12-11",
+    "status_counts": { "dibooking": 2, "diterima": 0, "diperiksa": 0, "menunggu_persetujuan": 0,
+                       "dikerjakan": 1, "selesai": 0, "diambil": 0, "dibatalkan": 0 } } }
+```
+`status_counts` menghitung semua status pada tanggal itu, tidak terpengaruh filter `status`, dan selalu memuat kedelapan status (nol bila tidak ada). Cocok untuk badge pada tab status.
 
 ### GET /bookings/{id}
 
@@ -314,7 +325,7 @@ Opsional `?status=dibooking`. Terbaru lebih dulu. Daftar objek booking dengan `m
     ] } }
 ```
 `changed_by.role` bisa `sistem`, `pelanggan`, `admin`, atau `mekanik`. `changed_by.name` hanya dikirim ke admin dan mekanik.
-403 bila booking milik orang lain, atau mekanik membuka booking yang tidak sedang ditangani.
+403 bila booking milik pelanggan lain. Admin dan mekanik dapat membuka booking apa pun (mekanik tanpa nomor HP).
 
 ### E14 PATCH /bookings/{id}/cancel
 
@@ -342,13 +353,15 @@ Transisi yang diizinkan (selain itu 409 `INVALID_STATUS_TRANSITION`):
 
 | Dari | Ke | Pelaku |
 |---|---|---|
-| `dibooking` | `diterima` | admin (hanya pada tanggal slot yang sama dengan hari ini) |
+| `dibooking` | `diterima` | admin (pada tanggal slot mana pun; lihat catatan) |
 | `dibooking` | `dibatalkan` | admin (pelanggan lewat E14) |
 | `diterima` | `diperiksa` | mekanik, admin |
 | `diperiksa` | `menunggu_persetujuan` | mekanik, admin |
 | `diperiksa`, `menunggu_persetujuan` | `dikerjakan` | mekanik, admin |
 | `dikerjakan` | `selesai` | mekanik, admin |
 | `selesai` | `diambil` | admin |
+
+Penerimaan `dibooking→diterima` dapat dilakukan admin pada tanggal berapa pun, sehingga menu Booking dapat memproses booking tanggal lain. Aturan awal "hanya pada hari jadwal" tetap tersedia lewat pengaturan server `ACCEPT_ONLY_ON_SLOT_DATE=true`; bila menyala, penerimaan di luar tanggal slot dijawab 409 `INVALID_STATUS_TRANSITION`.
 
 Mekanik yang mencoba `dibooking→diterima` atau `selesai→diambil` mendapat **403**.
 

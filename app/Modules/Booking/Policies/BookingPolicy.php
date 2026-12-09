@@ -27,8 +27,9 @@ class BookingPolicy
             return $this->owns($user, $booking);
         }
 
-        // Mekanik: hanya booking yang sedang ditangani di bengkel.
-        return $user->isMekanik() && $this->isWorking($booking);
+        // Mekanik melihat semua booking (nomor HP pelanggan disembunyikan di resource), tetapi hanya
+        // boleh mengubah yang sedang ditangani (lihat updateStatus).
+        return $user->isMekanik();
     }
 
     /** E14: pelanggan membatalkan miliknya sendiri, admin membatalkan semua. */

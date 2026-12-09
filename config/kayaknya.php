@@ -25,6 +25,10 @@ return [
     // Batas token perangkat per pengguna (OWASP API4). Yang terlama dihapus lebih dulu.
     'max_device_tokens' => 10,
 
+    // Admin menerima booking (dibooking -> diterima). false: boleh pada tanggal berapa pun (menu Booking per tanggal);
+    // true: hanya pada tanggal slot yang sama dengan hari ini (aturan awal Tabel 15).
+    'accept_only_on_slot_date' => (bool) env('ACCEPT_ONLY_ON_SLOT_DATE', false),
+
     // Produksi: tolak permintaan non-HTTPS (KNF-02). Di balik proxy, atur TRUSTED_PROXIES agar HTTPS terdeteksi.
     'require_https' => (bool) env('REQUIRE_HTTPS', false),
 
