@@ -26,6 +26,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // Pengerasan API (OWASP API4 dan API8): HTTPS wajib di produksi, ukuran body dibatasi, header keamanan.
         $middleware->api(prepend: [EnforceHttps::class, LimitRequestSize::class], append: [SecurityHeaders::class]);
 
+        // Di belakang proxy platform (Railway, Render, dll.) koneksi HTTPS berakhir di proxy.
+        // TRUSTED_PROXIES=* membuat Laravel mempercayai header X-Forwarded-* sehingga REQUIRE_HTTPS bekerja benar.
+        $middleware->trustProxies(at: env('TRUSTED_PROXIES'));
+
         // Pemeriksaan peran pada rute: ->middleware('role:admin,mekanik')
         $middleware->alias([
             'role' => EnsureUserHasRole::class,
