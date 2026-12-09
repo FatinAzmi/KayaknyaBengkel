@@ -158,8 +158,18 @@ class BookingStatusApiTest extends TestCase
         }
     }
 
-    public function test_diterima_hanya_pada_hari_booking(): void
+    public function test_admin_dapat_menerima_booking_pada_tanggal_mana_pun_secara_bawaan(): void
     {
+        $this->sebagai('admin');
+        $besok = $this->booking(BookingStatus::Dibooking, $this->slotBesok());
+
+        $this->ubah($besok, ['status' => 'diterima'])->assertOk()->assertJsonPath('data.status', 'diterima');
+        $this->assertSame(BookingStatus::Diterima, $besok->fresh()->status);
+    }
+
+    public function test_diterima_hanya_pada_hari_booking_bila_aturan_ketat_dinyalakan(): void
+    {
+        config(['kayaknya.accept_only_on_slot_date' => true]);
         $this->sebagai('admin');
         $besok = $this->booking(BookingStatus::Dibooking, $this->slotBesok());
 
@@ -410,13 +420,15 @@ class BookingStatusApiTest extends TestCase
             ->assertJsonMissingPath('data.0.customer');
     }
 
-    public function test_mekanik_tidak_lagi_melihat_booking_selesai_di_e13(): void
+    public function test_mekanik_tetap_melihat_booking_selesai_pada_tanggalnya_di_e13(): void
     {
         $booking = $this->booking(BookingStatus::Dikerjakan);
         $mekanik = $this->sebagai('mekanik');
         $this->ubah($booking, ['status' => 'selesai'])->assertOk();
 
-        $this->getJson('/api/v1/bookings?date='.today()->toDateString())->assertOk()->assertJsonCount(0, 'data');
+        $this->getJson('/api/v1/bookings?date='.today()->toDateString())->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.status', 'selesai');
         $this->assertNotNull($mekanik);
     }
 }

@@ -99,19 +99,16 @@ class BookingShowTest extends TestCase
         $this->getJson("/api/v1/bookings/{$booking->id}")->assertForbidden();
     }
 
-    public function test_mekanik_hanya_melihat_booking_yang_sedang_ditangani(): void
+    public function test_mekanik_melihat_booking_semua_status_tanpa_nomor_hp(): void
     {
         Sanctum::actingAs(User::factory()->mekanik()->create());
 
-        $sedang = Booking::factory()->create(['slot_id' => $this->slotId(), 'status' => BookingStatus::Dikerjakan]);
-        $this->getJson("/api/v1/bookings/{$sedang->id}")
-            ->assertOk()
-            ->assertJsonPath('data.customer.name', $sedang->customer->name)
-            ->assertJsonMissingPath('data.customer.phone');
-
-        foreach ([BookingStatus::Dibooking, BookingStatus::Selesai, BookingStatus::Diambil, BookingStatus::Dibatalkan] as $status) {
+        foreach ([BookingStatus::Dibooking, BookingStatus::Dikerjakan, BookingStatus::Selesai, BookingStatus::Diambil, BookingStatus::Dibatalkan] as $status) {
             $b = Booking::factory()->create(['slot_id' => $this->slotId(), 'status' => $status]);
-            $this->getJson("/api/v1/bookings/{$b->id}")->assertForbidden();
+            $this->getJson("/api/v1/bookings/{$b->id}")
+                ->assertOk()
+                ->assertJsonPath('data.customer.name', $b->customer->name)
+                ->assertJsonMissingPath('data.customer.phone');
         }
     }
 

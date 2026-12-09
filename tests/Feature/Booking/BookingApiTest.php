@@ -367,22 +367,24 @@ class BookingApiTest extends TestCase
             ->assertJsonPath('data.0.id', $b1->id);
     }
 
-    public function test_mekanik_hanya_melihat_booking_yang_sedang_ditangani_tanpa_nomor_hp(): void
+    public function test_mekanik_melihat_semua_status_pada_tanggal_itu_tanpa_nomor_hp(): void
     {
         $slot = $this->slot();
         $pelanggan = User::factory()->create(['name' => 'Sari']);
-        $this->booking($pelanggan, BookingStatus::Dibooking, $slot);
+        $dibooking = $this->booking($pelanggan, BookingStatus::Dibooking, $slot);
         $diterima = $this->booking($pelanggan, BookingStatus::Diterima, $slot);
         $dikerjakan = $this->booking($pelanggan, BookingStatus::Dikerjakan, $slot);
-        $this->booking($pelanggan, BookingStatus::Selesai, $slot);
+        $selesai = $this->booking($pelanggan, BookingStatus::Selesai, $slot);
 
         $this->login('mekanik');
 
         $response = $this->getJson('/api/v1/bookings?date='.$this->besok())
             ->assertOk()
-            ->assertJsonCount(2, 'data')
-            ->assertJsonPath('data.0.id', $diterima->id)
-            ->assertJsonPath('data.1.id', $dikerjakan->id)
+            ->assertJsonCount(4, 'data')
+            ->assertJsonPath('data.0.id', $dibooking->id)
+            ->assertJsonPath('data.1.id', $diterima->id)
+            ->assertJsonPath('data.2.id', $dikerjakan->id)
+            ->assertJsonPath('data.3.id', $selesai->id)
             ->assertJsonPath('data.0.customer.name', 'Sari')
             ->assertJsonMissingPath('data.0.customer.phone');
     }

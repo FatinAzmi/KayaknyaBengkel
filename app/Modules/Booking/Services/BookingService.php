@@ -198,8 +198,8 @@ class BookingService
     }
 
     /**
-     * E13: booking pada tanggal slot tertentu, terurut jam slot. Admin melihat semua status,
-     * mekanik hanya booking yang sedang ditangani di bengkel.
+     * E13: booking pada SATU tanggal slot, terurut jam slot. Admin dan mekanik melihat semua status
+     * pada tanggal itu (mekanik tanpa nomor HP pelanggan). Tanggal lain tidak pernah ikut.
      */
     public function paginateByDate(User $viewer, string $date, ?string $status, int $perPage): LengthAwarePaginator
     {
@@ -207,15 +207,34 @@ class BookingService
             ->select('bookings.*')
             ->join('slots', 'slots.id', '=', 'bookings.slot_id')
             ->where('slots.slot_date', $date)
-            ->when(
-                $viewer->isMekanik(),
-                fn (Builder $q) => $q->whereIn('bookings.status', BookingStatus::values(BookingStatus::working())),
-            )
             ->when($status, fn (Builder $q) => $q->where('bookings.status', $status))
             ->with(self::RELATIONS)
             ->orderBy('slots.start_time')
             ->orderBy('bookings.id')
             ->paginate($perPage);
+    }
+
+    /**
+     * Jumlah booking per status pada satu tanggal (semua status, tanpa filter), untuk tab pada menu Booking.
+     *
+     * @return array<string, int> setiap status hadir, nol bila tidak ada
+     */
+    public function statusCountsForDate(string $date): array
+    {
+        $counts = array_fill_keys(BookingStatus::values(BookingStatus::cases()), 0);
+
+        $rows = DB::table('bookings')
+            ->join('slots', 'slots.id', '=', 'bookings.slot_id')
+            ->where('slots.slot_date', $date)
+            ->selectRaw('bookings.status as status, COUNT(*) as total')
+            ->groupBy('bookings.status')
+            ->get();
+
+        foreach ($rows as $row) {
+            $counts[$row->status] = (int) $row->total;
+        }
+
+        return $counts;
     }
 
     /** Kode BK-YYYYMMDD-NNN: tanggal slot dan nomor urut booking pada tanggal tersebut. */
